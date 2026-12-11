@@ -1,0 +1,39 @@
+# =====================================================================
+# LOVIFY - CACHE POLICY
+# ---------------------------------------------------------------------
+# IMPORTANT: Apache/LiteSpeed only read a file named exactly ".htaccess".
+# A file called "update.htaccess" does nothing. Either:
+#   - rename this to ".htaccess" in public_html, OR
+#   - if public_html already has a ".htaccess" (HTTPS redirect etc.),
+#     paste everything below INTO it and keep your existing rules.
+# =====================================================================
+
+# Validate with ETag/Last-Modified so "no-cache" revalidation gets cheap 304s.
+FileETag MTime Size
+
+<IfModule mod_headers.c>
+
+    # APP CODE + DOCUMENTS: the browser may keep a copy but MUST ask the
+    # server before using it. Unchanged file -> tiny 304. Changed file ->
+    # new content immediately. This removes the "browser guesses how long
+    # the old module is still fresh" behaviour that mixes old and new
+    # ES modules, CSS and HTML after a deploy.
+    # (no-cache, not no-store: no-store would also disable the back/forward
+    # cache and make every visit a full download.)
+    <FilesMatch "\.(html?|m?js|css|json|webmanifest)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+
+    # SERVICE WORKER SCRIPT: must never be served from any cache.
+    # (The old rule named sw.js; the real file is swu.js. Both listed.)
+    <FilesMatch "^(swu|sw)\.js$">
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+    </FilesMatch>
+
+    # IMAGES / VIDEO / FONTS: safe to reuse for one day. If you replace an
+    # image, upload it under a new file name.
+    <FilesMatch "\.(png|jpe?g|gif|webp|svg|ico|mp4|webm|woff2?)$">
+        Header set Cache-Control "public, max-age=86400"
+    </FilesMatch>
+
+</IfModule>
